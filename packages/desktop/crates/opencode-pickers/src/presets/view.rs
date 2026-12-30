@@ -109,6 +109,7 @@ pub(crate) fn full_provider<'a>(pk: &'a Pickers, sel: &'a ModelRef) -> Option<&'
 
 /// The drawer and the preset popover use different buttons for the same selection.
 pub fn composer_provider<'a>(pk: &'a Pickers, sel: &'a ModelRef) -> Option<&'a str> {
+    if sel.provider == "local-lm" { return Some("Model"); }
     visible_provider(pk, sel, full_provider(pk, sel)?)
 }
 

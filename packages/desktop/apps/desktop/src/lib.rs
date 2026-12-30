@@ -242,6 +242,7 @@ pub(crate) use opencode_platform::{askpass, telemetry, wall, wall_ms, web_fetch}
 #[macro_use]
 mod stdio;
 mod app;
+mod permission_modes;
 mod dialogs;
 mod exports;
 mod kernel;

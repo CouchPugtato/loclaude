@@ -108,6 +108,7 @@ impl App {
         // (`new-session/composer-adapter.ts` `choices: model.remembered()`).
         let from = self.picker_scope();
         self.composer_ext.pickers.promote_draft(&from, id);
+        self.promote_permissions(&from, id);
         crate::pickers::saved::save(self, &from);
         crate::pickers::saved::save(self, id);
         let mut info = SessionInfo {

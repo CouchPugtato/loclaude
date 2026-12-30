@@ -468,7 +468,7 @@ fn composer_body_hash(
             std::mem::discriminant(&s.settings.follow_up),
         ),
         (
-            selection_stamp,
+            (selection_stamp, s.permission_mode()),
             s.picker_show_agent(),
             presets,
             badge_stamp,

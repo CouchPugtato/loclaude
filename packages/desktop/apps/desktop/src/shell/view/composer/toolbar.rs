@@ -183,6 +183,7 @@ pub(super) fn items(s: &App, p: &Pal, scope: &str, queues: bool) -> Vec<El> {
             editing_ready,
             has_queue,
             meta.has_effort,
+            s.permission_mode(),
             toolbar_slots_ver,
             (toolbar_slots_ver != 0).then(|| crate::plugin_host::composer_surfaces_version(s)),
         ),
@@ -235,6 +236,7 @@ pub(super) fn trailing(s: &App, p: &Pal, scope: &str) -> Vec<El> {
             &meta.selected.agent,
             meta.show_agent,
             meta.has_effort,
+            s.permission_mode(),
             meta.presets,
             meta.badge_stamp,
         ),
@@ -280,7 +282,7 @@ fn items_inner(
     let dictating = crate::dictation::is_active(s) || crate::dictation::has_error(s);
     let shell_w = shell_exit_w(s);
     let fold_with = |effort_w: Option<f32>| {
-        folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, effort_w, has_mic, dictating)
+        folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), effort_w, has_mic, dictating)
     };
     let fold = fold_with(m.effort_w.filter(|_| !m.default_effort));
     let effort_shows =
@@ -315,6 +317,9 @@ fn items_inner(
         if let Some(sp) = opencode_pickers::view::speed_trigger(s, p, fold.chevrons) {
             out.push(hidden(sp));
         }
+    }
+    if let Some(mode) = s.permission_mode() {
+        out.push(hidden(crate::permission_modes::button(mode, p)));
     }
     let actions = (!s.kernel.slots.get(&crate::add_menu::ADD_MENU).shell())
         .then(|| {
@@ -360,7 +365,7 @@ fn fold_for_mic(s: &App, scope: &str, dictating: bool, meta: &ToolbarModelMeta) 
     let m = meta.measured(s);
     let shell_w = shell_exit_w(s);
     let eff = m.effort_w.filter(|_| !m.default_effort);
-    folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, eff, true, dictating)
+    folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), eff, true, dictating)
 }
 
 fn shell_exit_w(s: &App) -> Option<f32> {
@@ -380,6 +385,7 @@ fn folds(
     // The model's label's `[no_chevron, chevron]` widths (`model_label_w`).
     model_w: [f32; 2],
     badge_w: f32,
+    permissions: bool,
     effort_w: Option<f32>,
     mic: bool,
     dictating: bool,
@@ -399,6 +405,7 @@ fn folds(
             sum += w;
             count += 1;
         };
+        if permissions { push(84.0); }
         if let Some(w) = shell_w {
             push(w);
         }

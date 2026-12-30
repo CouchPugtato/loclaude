@@ -129,6 +129,7 @@ pub struct App {
     pub default_dir: rune::Tracked<String>,
     /// The home folder paths show as `~`: the user's, or the fixture's in a fixture run.
     pub home: rune::Tracked<String>,
+    pub permission_modes: rune::Tracked<HashMap<String, String>>,
     pub sidebar_open: rune::Tracked<bool>,
     pub sidebar_w: rune::Tracked<f32>,
     pub composer: rune::Tracked<TextEdit>,
@@ -240,6 +241,7 @@ impl App {
             kernel: crate::kernel::build(),
             default_dir: arg("--directory").unwrap_or_else(|| home.clone()).into(),
             home: home.into(),
+            permission_modes: crate::permission_modes::load().into(),
             sidebar_open: (!flag("--sidebar-closed")).into(),
             sidebar_w: view::SIDEBAR_W.into(),
             zoom: arg("--zoom").and_then(|z| z.parse::<f32>().ok()).map_or(1.0, clamp_zoom).into(),

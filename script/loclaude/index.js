@@ -1,3 +1,4 @@
+import { configurePermissions } from "./permissions.js"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { fileURLToPath } from "node:url"
@@ -10,6 +11,7 @@ export default {
   id: "loclaude.model-manager",
   async setup(ctx) {
     await configureDocuments(ctx)
+    await configurePermissions(ctx)
     await ctx.session.hook("model.request", async ({ model }) => {
       if (model.providerID !== "local-lm") return
       await run("python.exe", ["-B", manager, "ensure", model.id], {

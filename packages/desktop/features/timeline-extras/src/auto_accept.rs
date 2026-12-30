@@ -12,6 +12,7 @@ use rune::Tx;
 /// immediate permission answering.
 pub trait AutoAcceptHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
     /// Global default auto-accept preference.
+    fn explicit_permissions(&self, _session: &str) -> bool { false }
     fn auto_accept_default(&self) -> bool;
     /// Project-specific auto-accept override for `(scope, project_id)`, if set.
     fn project_auto_accept(&self, scope: &str, project_id: &str) -> Option<bool>;
@@ -54,6 +55,7 @@ pub fn set_project_auto_accept_scoped(host: &mut dyn AutoAcceptHost, scope: &str
 /// Whether session `session`'s permission requests are approved without asking: its
 /// project's own setting on the session's server scope, else the default (`permissions.autoApproves`).
 pub fn auto_accepts(host: &dyn AutoAcceptHost, session: &str) -> bool {
+    if host.explicit_permissions(session) { return false; }
     let scope = host.session_scope(session);
     if scope.contains('\0') {
         return false;

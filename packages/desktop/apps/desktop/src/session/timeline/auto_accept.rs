@@ -17,6 +17,10 @@ fn active_scope_str(s: &App) -> &str {
 }
 
 impl AutoAcceptHost for App {
+    fn explicit_permissions(&self, session: &str) -> bool {
+        self.local_permissions() && self.permission_modes.contains_key(session)
+    }
+
     fn auto_accept_default(&self) -> bool {
         self.settings.auto_accept
     }

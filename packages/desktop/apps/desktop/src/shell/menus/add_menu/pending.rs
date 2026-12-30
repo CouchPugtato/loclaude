@@ -62,6 +62,7 @@ impl App {
         if let Some(draft) = self.promote_draft(session, directory, tx) {
             self.promote_draft_composer(&draft, session);
             self.composer_ext.pickers.promote_draft(&draft, session);
+            self.promote_permissions(&draft, session);
             crate::pickers::saved::save(self, &draft);
             crate::pickers::saved::save(self, session);
         }
@@ -117,6 +118,7 @@ impl App {
         self.save_tabs();
         self.promote_draft_composer(&draft, session);
         self.composer_ext.pickers.promote_draft(&draft, session);
+        self.promote_permissions(&draft, session);
         crate::pickers::saved::save(self, &draft);
         crate::pickers::saved::save(self, session);
         was_shown
