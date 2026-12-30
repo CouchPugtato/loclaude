@@ -334,6 +334,15 @@ impl WindowsHost for App {
             self.window.hidden = hidden;
         }
         if let Some(focused) = focused {
+            if focused && !self.window.focused && self.local_permissions() {
+                // Refresh per-session choices made from another device, keeping unsent drafts.
+                let mut modes = crate::permission_modes::load();
+                modes.extend(self.permission_modes.iter().filter(|(id, _)| !id.starts_with("ses_"))
+                    .map(|(id, mode)| (id.clone(), mode.clone())));
+                if modes != *self.permission_modes {
+                    *self.permission_modes = modes;
+                }
+            }
             self.window.focused = focused;
         }
     }
