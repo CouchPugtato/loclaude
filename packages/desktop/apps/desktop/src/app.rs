@@ -403,6 +403,11 @@ impl App {
     pub(crate) fn load_fixture(&mut self, _src: &str) {}
     pub(crate) fn load_live(&mut self, server: Server, fallback_fixture: bool) -> bool {
         *self.settings = appearance::load_cached_settings();
+        if arg("--tab-layout").is_none() {
+            use crate::settings::new_navigation::{NavMode, SidebarSort};
+            self.settings.new_navigation.mode = NavMode::Sessions;
+            self.settings.new_navigation.sidebar_sort = SidebarSort::Recent;
+        }
         crate::background_notice::sync_keep_running(self.settings.keep_service_running);
         let setting_changed = servers::sync_local_server_disabled(self.settings.disable_local_server, attended());
         appearance::reconcile_settings_renderer(&mut self.settings, attended());
@@ -514,6 +519,17 @@ impl App {
             servers::runtime::list_saved(self);
         }
         model_prefs::hydrate_or_defer_launch(self, deferred, is_settings, boot_previews_deferred);
+        if !is_settings && !flag("--sidebar-closed") {
+            *self.sidebar_open = true;
+        }
+        if !is_settings && arg("--directory").is_none() && !local_disabled
+            && let Route::Draft(id) = &*self.route
+            && !self.draft_has_content(id)
+            && let Some(dir) = self.general_directory()
+        {
+            self.set_draft_project(dir);
+            self.loclaude_agent("chat");
+        }
         if let Route::Session { server: ref srv, ref id } = *self.route
             && !srv.is_sidecar()
             && Tracked::untracked(&self.launch).cold_transcripts.contains_key(id)
@@ -746,11 +762,48 @@ impl App {
         }
     }
 
+    fn general_directory(&self) -> Option<String> {
+        if !servers::runtime::is_local_sidecar(servers::runtime::active(self)) { return None; }
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(5)?.join("General");
+        dir.is_dir().then(|| dir.to_string_lossy().into_owned())
+    }
+
+    pub(crate) fn loclaude_session(&mut self, agent: &'static str, tx: &mut Tx) {
+        self.close_settings();
+        self.close_picker(false);
+        self.close_project_switcher(false);
+        self.project_state.home_menu_open = false;
+        if agent != "build" && let Some(dir) = self.general_directory() {
+            *self.default_dir = dir;
+        }
+        self.new_draft_tab(tx);
+        self.loclaude_agent(agent);
+        if agent == "build" {
+            self.open_project_switcher();
+        } else {
+            self.composer.focused = true;
+        }
+        tx.settle();
+    }
+
+    fn loclaude_agent(&mut self, agent: &str) {
+        use crate::pickers::PickerHost as _;
+        let scope = self.picker_scope();
+        let mut selection = self.selection();
+        selection.agent = agent.into();
+        self.composer_ext.pickers.pick(scope.clone(), selection, true);
+        crate::pickers::saved::save(self, &scope);
+        crate::plugin_host::bump_scope(crate::plugin_host::SurfaceScope::Composer);
+    }
+
     /// `+`, ⌘T and New session: a new "New session" draft tab, as Desktop's `openDraft`, where
     /// Settings › New sessions start in says (`start_location`): the server's default directory,
     /// or the open session's, draft's or Home page's project. Without one it's the home folder
     /// (`App::home_folder`), else on Home and in Settings the last used or first listed project.
     pub fn new_session(&mut self, tx: &mut Tx) {
+        if self.general_directory().is_some() {
+            return self.loclaude_session("chat", tx);
+        }
         let home = self.settings_open() || self.route == Route::Home;
         if home && crate::projects::home::is_verifying(self) {
             return;

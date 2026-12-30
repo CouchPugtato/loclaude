@@ -289,14 +289,18 @@ pub fn view(s: &App, p: &Pal) -> El {
         search_label,
     );
     let actions = rune::memo("nav-sessions-actions", actions_ver, || {
-        let new_btn = action_btn(p, "nav-new", &ic::EDIT, t!("command.session.new"), false);
+        let chat = action_btn(p, "nav-chat", &ic::EDIT, "New Chat", false);
+        let research = action_btn(p, "nav-research", &ic::MAGNIFYING_GLASS, "New Research", false);
+        let coding = action_btn(p, "nav-new", &ic::FOLDER, "New Coding Session", false);
         let home = action_btn(p, "nav-home", &crate::view::sidebar::pinned_area::SESSIONS_STACK, t!("home.title"), home_active);
         let search = action_btn(p, "nav-search", &ic::MAGNIFYING_GLASS, search_label, false);
         let automations = action_btn(p, "nav-automations", &crate::automations::CLOCK, t!("automations.title"), auto_active);
         col()
             .w_full()
             .gap(3.0)
-            .child(new_btn.on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx)))
+            .child(chat.on_press(|s: &mut App, tx: &mut Tx| s.loclaude_session("chat", tx)))
+            .child(research.on_press(|s: &mut App, tx: &mut Tx| s.loclaude_session("research", tx)))
+            .child(coding.on_press(|s: &mut App, tx: &mut Tx| s.loclaude_session("build", tx)))
             .child(home.on_press(|s: &mut App, tx: &mut Tx| {
                 s.toggle_home(tx);
             }))

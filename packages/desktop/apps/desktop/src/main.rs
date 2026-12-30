@@ -1,4 +1,5 @@
 //! Thin native binary entrypoint for OpenCode (Rune) Desktop.
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 //!
 //! All shared application logic lives in [`opencode_desktop`] (`src/lib.rs`) so both the native
 //! desktop binary and `apps/web` (`wasm32`) compile the same library target without manifest

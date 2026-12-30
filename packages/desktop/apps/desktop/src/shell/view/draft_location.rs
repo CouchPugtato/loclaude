@@ -155,6 +155,16 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
         .children((show_folder && !projectless).then(|| folder(p, source)))
 }
 
+pub(super) fn modes(p: &Pal) -> El {
+    let mut bar = row().key("loclaude-modes").gap(6.0).center_y();
+    for (agent, label) in [("chat", "Chat"), ("research", "Research"), ("build", "Coding")] {
+        bar = bar.child(trigger(p, agent, label).hover(p.hover).press(p.pressed)
+            .child(text(label).font(UI).color(p.muted).group_color(p.text))
+            .on_press(move |s: &mut App, tx: &mut Tx| s.loclaude_session(agent, tx)));
+    }
+    bar
+}
+
 /// A picker in the row, before its look: Desktop's `TRIGGER` (`view.tsx:274-275`).
 fn trigger(p: &Pal, key: &str, label: &str) -> El {
     row().key(key).role("button").label(label).focus_default(p).hover_group_focus().h(28.0).pl(6.0).pr(8.0).gap(6.0).center_y().radius(4.0).shrink().min_w(0.0)

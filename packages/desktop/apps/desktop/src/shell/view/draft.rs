@@ -192,6 +192,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
                 .gap(4.0)
                 .child(composer)
                 .child(tray)
+                  .child(super::draft_location::modes(p))
                 .children(crate::egg::view::front(s));
             crate::egg::view::composer_wrap(s, wrap)
         }
@@ -203,6 +204,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
             .gap(4.0)
             .child(primary)
             .child(location)
+            .child(super::draft_location::modes(p))
     });
     let draft_pills = match &*s.route {
         Route::Draft(id) => crate::plugin_host::draft_pill_views(s, p, id),
