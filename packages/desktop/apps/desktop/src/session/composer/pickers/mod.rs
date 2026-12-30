@@ -120,6 +120,10 @@ impl PickerHost for App {
             && (session_view::style::narrow() || (kind == Kind::Agent && self.web_touch_composer()))
     }
     fn picker_model_presets(&self) -> bool {
+        // Keep model and effort as separate controls for the local profile.
+        if self.composer_ext.pickers.catalog.configured.as_ref().is_some_and(|m| m.provider == "local-lm") {
+            return false;
+        }
         // Narrow windows use the drawer. Empty and free-only catalogs keep the connection flow.
         !self.narrow()
             && !self.composer_ext.pickers.catalog.models.is_empty()

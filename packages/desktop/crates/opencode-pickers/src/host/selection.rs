@@ -87,10 +87,13 @@ fn apply_ops(host: &mut dyn ops::HostOps, kind: Kind, key: &str) -> bool {
             selected.agent = key.into();
         }
         Kind::Effort => {
+            let local = selected.model.provider == "local-lm";
             selected.model.variant = if key == "default" { String::new() } else { key.into() };
-            selected.effort = Effort::Chosen;
-            let std_key = pk.standard_key(&selected.model.key());
-            if !embedded { pk.prefs.set_variant(&std_key, &selected.model.variant); }
+            selected.effort = if local && key == "default" { Effort::Inherited } else { Effort::Chosen };
+            if !embedded && !local {
+                let std_key = pk.standard_key(&selected.model.key());
+                pk.prefs.set_variant(&std_key, &selected.model.variant);
+            }
         }
         Kind::Speed => {
             let sp = (key != "standard").then_some(key);

@@ -796,6 +796,10 @@ impl App {
         let scope = self.picker_scope();
         let mut selection = self.selection();
         selection.agent = agent.into();
+        if selection.model.provider == "local-lm" {
+            selection.effort = crate::pickers::Effort::Inherited;
+            selection.model.variant.clear();
+        }
         self.composer_ext.pickers.pick(scope.clone(), selection, true);
         crate::pickers::saved::save(self, &scope);
         crate::plugin_host::bump_scope(crate::plugin_host::SurfaceScope::Composer);

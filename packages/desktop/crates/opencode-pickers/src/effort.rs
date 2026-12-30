@@ -34,6 +34,17 @@ impl Pickers {
         let Some(m) = self.catalog.models.find_key(key).filter(|m| !m.variants.is_empty()) else { return "" };
         let base_key = self.standard_key_ref(key);
         let configured = self.configured_effort(agent, key, base_key);
+        // Local effort overrides belong to the conversation, not the next draft.
+        if m.provider() == "local-lm" {
+            let levels: &[&str] = match agent {
+                "chat" => &["low", "off"],
+                "plan" | "debugger" => &["xhigh", "high", "on"],
+                _ => &["high", "on"],
+            };
+            return configured.into_iter().chain(levels.iter().copied())
+                .find(|level| m.variants.iter().any(|v| v.as_str() == *level))
+                .unwrap_or_default();
+        }
         let saved = self.prefs.variant(base_key).or_else(|| self.prefs.variant(key)).or_else(|| {
             configured
                 .is_none()
