@@ -293,6 +293,11 @@ impl App {
     }
 
     fn finish_bootstrap(&mut self, allow_knob_args: bool) {
+        #[cfg(windows)]
+        if self.live() && !headless() && !self.settings_open() {
+            static START: std::sync::Once = std::sync::Once::new();
+            START.call_once(|| opencode_feature_settings::pages::general::model_manager("desktop"));
+        }
         appearance::apply_args(self);
         if let Some(layout) = arg("--tab-layout") {
             // `horizontal` shows Tabs, `vertical` the Sidebar sorted by Manual (side tabs).

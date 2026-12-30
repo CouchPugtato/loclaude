@@ -295,6 +295,11 @@ pub fn view(s: &App, p: &Pal) -> El {
         let home = action_btn(p, "nav-home", &crate::view::sidebar::pinned_area::SESSIONS_STACK, t!("home.title"), home_active);
         let search = action_btn(p, "nav-search", &ic::MAGNIFYING_GLASS, search_label, false);
         let automations = action_btn(p, "nav-automations", &crate::automations::CLOCK, t!("automations.title"), auto_active);
+        #[cfg(windows)]
+        let models = Some(action_btn(p, "nav-models", &ic::SETTINGS_GEAR, "Model Management", false)
+            .on_press(|_: &mut App, _: &mut Tx| opencode_feature_settings::pages::general::model_manager("window")));
+        #[cfg(not(windows))]
+        let models: Option<El> = None;
         col()
             .w_full()
             .gap(3.0)
@@ -306,6 +311,7 @@ pub fn view(s: &App, p: &Pal) -> El {
             }))
             .child(search.on_press(App::open_session_search))
             .child(automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
+            .children(models)
     });
 
     let shelf_idx = settings.running_tray().then_some(list_view.shelf_idx).flatten();
