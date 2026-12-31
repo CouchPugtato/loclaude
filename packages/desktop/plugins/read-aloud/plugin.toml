@@ -1,0 +1,11 @@
+#:schema ../plugin.schema.json
+id = "read-aloud"
+name = "Read aloud"
+version = "0.1.0"
+contract = "1.15"
+description = "Listen to assistant replies with installed system voices."
+entry = "init.js"
+
+[[stores]]
+name = "preferences"
+scope = "global"

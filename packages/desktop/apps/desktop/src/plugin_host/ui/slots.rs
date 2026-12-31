@@ -318,9 +318,35 @@ pub fn draft_composer_after_slots(app: &App, p: &Pal) -> Vec<El> {
     context_slots(app, p, SlotName::NewSessionComposerAfter)
 }
 
+// Keep the built-in reader inline with Copy. Only this trusted slot gets the reply body.
+pub fn read_aloud_button(app: &App, p: &Pal, t: &opencode_kit::model::Transcript, reply: usize) -> Option<El> {
+    use opencode_kit::model::{Message, Part};
+    let Message::Assistant(message) = t.messages.get(reply)? else { return None };
+    let plugins = rune::Tracked::untracked(&app.plugins);
+    let (i, _, id, render) = some_slots(app, SlotName::SessionMessageFooter.as_str())?
+        .into_iter().find(|(i, ..)| plugins.list[*i].half.is_builtin("read-aloud"))?;
+    let sid = t.session.as_str();
+    let mid = message.id.as_str();
+    let key = format!("slot:session.message.footer:{id}:{sid}:{mid}");
+    render_opt_lazy(app, p, i, &key, &render?, hash_of(&(sid, mid, message.parts.len())), &|| {
+        let text = message.parts.iter().filter_map(|part| match part {
+            Part::Text { text } => Some(text.as_cow()),
+            _ => None,
+        }).collect::<Vec<_>>().join("\n\n");
+        map([
+            ("sessionId", Data::String(sid.to_owned())),
+            ("messageId", Data::String(mid.to_owned())),
+            ("text", Data::String(text)),
+        ])
+    })
+}
+
 /// Plugins' `session.message.footer` slot content beneath an assistant turn in the timeline.
 pub fn message_footer_slots(app: &App, p: &Pal, info: &session_view::timeline::MessageFooterInfo<'_>) -> Vec<El> {
     let Some(found) = some_slots(app, SlotName::SessionMessageFooter.as_str()) else { return Vec::new() };
+    let plugins = rune::Tracked::untracked(&app.plugins);
+    let found: Vec<_> = found.into_iter().filter(|(i, ..)| !plugins.list[*i].half.is_builtin("read-aloud")).collect();
+    if found.is_empty() { return Vec::new(); }
     let ph = hash_of(&(
         info.session_id,
         info.message_id,

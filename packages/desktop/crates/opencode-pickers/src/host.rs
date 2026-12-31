@@ -320,6 +320,7 @@ pub trait PickerHost: Sized + 'static {
         // Only the Model favorites composer turns an implicit effort into a concrete choice.
         // The classic picker (including provider-filtered opens) keeps its Default entry.
         if opencode_kit::model::is_default_effort(&pick.model.variant)
+            && pick.model.provider != "local-lm"
             && self.picker_uses_presets()
             && let Some(level) = self.pickers().catalog.models.find_key(&pick.model.key()).and_then(|m| m.starting_effort())
         {
@@ -413,12 +414,12 @@ pub trait PickerHost: Sized + 'static {
             ),
             Kind::Effort => {
                 let variants = pk.catalog.models.find_first_ref(&selection.model.provider, &selection.model.id);
-                if self.picker_uses_presets() {
+                if selection.model.provider != "local-lm" && self.picker_uses_presets() {
                     let levels = variants.into_iter().flat_map(|m| m.effort_levels());
                     return PickerItems::from_vec(levels.map(|v| Item::new(v.to_owned(), effort_label(v))).collect());
                 }
                 PickerItems::from_vec(
-                    std::iter::once(Item::new("default", opencode_i18n::t!("common.default")))
+                    std::iter::once(Item::new("default", opencode_i18n::t!("rune.rename.auto")))
                         .chain(variants.into_iter().flat_map(|m| &m.variants).map(|v| Item::new(v.clone(), effort_label(v))))
                         .collect(),
                 )

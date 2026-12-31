@@ -76,7 +76,7 @@ pub fn button(mode: &str, p: &Pal) -> El {
     row()
         .key(KEY)
         .role("button")
-        .label("Permissions")
+        .label(format!("Permissions, {mode}"))
         .center_y()
         .h(26.0)
         .px(6.0)
@@ -105,6 +105,7 @@ pub fn button(mode: &str, p: &Pal) -> El {
                 },
             );
         })
+        .child(text("Permissions /").font(session_view::style::UI).color(p.icon_muted))
         .child(text(mode.to_owned()).font(session_view::style::UI).color(p.muted))
         .child(icon(&ic::CHEVRON_DOWN, 12.0).color(p.icon_muted))
 }

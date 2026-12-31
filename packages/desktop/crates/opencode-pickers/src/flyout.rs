@@ -209,7 +209,7 @@ fn build_flyout(s: &dyn flyout_ops::FlyoutOps, p: &Pal, inputs: FlyoutInputs<'_>
     // A model without efforts still lists Default, its only option.
     for effort in std::iter::once(String::new()).chain(model.variants.iter().filter(|v| !is_default_effort(v)).cloned()) {
         let default = is_default_effort(&effort);
-        let label = if default { Cow::Borrowed(opencode_i18n::t!("common.default")) } else { Cow::Owned(effort_label(&effort)) };
+        let label = if default { Cow::Borrowed(opencode_i18n::t!("rune.rename.auto")) } else { Cow::Owned(effort_label(&effort)) };
         flyout_w = flyout_w.max(row_chrome + measure(&label, UI) + pop::SLOT);
         let id = if default { Cow::Borrowed("effort-default") } else { Cow::Owned(["effort-", effort.as_str()].concat()) };
         let is_checked = if default { is_default_effort(&now) } else { effort == now };

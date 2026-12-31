@@ -739,6 +739,9 @@ impl session_view::TimelineHost for App {
     fn turn_tail_extra_version(&self, session: &str) -> Option<(&str, u64)> {
         state::turn_tail_extra_version(self, session)
     }
+    fn read_aloud_button(&self, p: &palette::Pal, t: &Transcript, reply: usize) -> Option<rune::El> {
+        plugin_host::read_aloud_button(self, p, t, reply)
+    }
     fn message_footer(&self, p: &palette::Pal, info: &session_view::timeline::MessageFooterInfo<'_>) -> Vec<rune::El> {
         plugin_host::message_footer_slots(self, p, info)
     }

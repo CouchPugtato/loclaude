@@ -1,7 +1,7 @@
 import path from "node:path"
-import { homedir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 import { fileURLToPath } from "node:url"
-import { existsSync } from "node:fs"
+import { existsSync, mkdirSync } from "node:fs"
 
 const general = fileURLToPath(new URL("../../../General/", import.meta.url))
 const home = homedir()
@@ -23,32 +23,58 @@ function redirect(text) {
   return text.replace(legacy, (_, plan) => plan ? plans : local)
 }
 
+const scratch = path.join(general, "Scratch")
+const serverTemp = path.join(tmpdir(), "opencode")
+const personal = ["Documents", "Desktop", "Downloads", "Pictures", "Videos", "Music", ".local/share/opencode/files/docs"]
+const homeAlias = /^(?:~|%USERPROFILE%|%HOME%|\$env:USERPROFILE|\$env:HOME|\$HOME|\$\{HOME\}|\$\{env:USERPROFILE\})(?=[\\/]|$)/i
+const tempAlias = /^(?:%TE?MP%|\$env:TE?MP)(?=[\\/]|$)/i
+
+function within(root, file) {
+  const rel = path.relative(root, file)
+  return !path.isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + path.sep)
+}
+
 function destination(file, agent, cwd, creating) {
-  const absolute = path.resolve(cwd, file.replace(/^~[\\/]/, home + path.sep))
+  const absolute = path.resolve(cwd, file.replace(homeAlias, home).replace(tempAlias, tmpdir()))
   const parent = path.dirname(absolute)
   const name = path.basename(absolute)
-  if (!isDocument(name)) return file
-  if (!path.relative(oldPlan, parent)) return path.join(plans, name)
-  const fromHome = ["", "Documents", "Desktop", "Downloads", ".local/share/opencode/files/docs"].some(dir =>
-    !path.relative(path.join(home, dir), parent))
-  if (agent === "plan") {
-    if (fromHome || (!path.isAbsolute(file) && creating)) return path.join(plans, name)
-    return file
+  if (within(path.join(home, ".opencode"), absolute)) return redirect(absolute)
+  // Never divert a real attachment, an explicitly named existing file or an active project.
+  if (within(home, cwd) && within(cwd, absolute) && path.relative(home, cwd)) return file
+  if (within(serverTemp, absolute)) {
+    const rel = path.relative(serverTemp, absolute)
+    if (/^uploads[\\/]/i.test(rel) || (rel && existsSync(absolute))) return file
+    return path.join(scratch, rel)
   }
-  if (!creating || existsSync(absolute)) return file
-  if (!fromHome && path.relative(cwd, parent)) return file
-  if (/^(readme|agents|license|changelog|contributing|security|claude|code_of_conduct|index|requirements)\./i.test(name)) return file
-  if (/(^|[-_ .])plans?([-_ .]|$)/i.test(name)) return path.join(plans, name)
-  if (/(^|[-_ .])(reports?|research|audit)([-_ .]|$)/i.test(name)) return path.join(reports, name)
-  return fromHome ? path.join(documents, name) : file
+  const root = personal.map(dir => path.join(home, dir)).find(dir => within(dir, absolute))
+  const fromHome = root || (!path.relative(home, parent) && !name.startsWith("."))
+  if (!path.relative(home, absolute)) return general
+  if (fromHome && existsSync(absolute) && (!root || path.relative(root, absolute))) return file
+  if (["chat", "research"].includes(agent) && within(general, cwd)) {
+    if (!fromHome) return file
+    return path.join(cwd, root ? path.relative(root, absolute) : name)
+  }
+  if (!fromHome && (!isDocument(name) || !creating)) return file
+  if (agent === "plan" && isDocument(name) && (fromHome || !path.isAbsolute(file))) return path.join(plans, name)
+  if (!fromHome && (existsSync(absolute) || path.relative(cwd, parent))) return file
+  if (!fromHome && /^(readme|agents|license|changelog|contributing|security|claude|code_of_conduct|index|requirements)\./i.test(name)) return file
+  if (isDocument(name) && /(^|[-_ .])plans?([-_ .]|$)/i.test(name)) return path.join(plans, name)
+  if (isDocument(name) && /(^|[-_ .])(reports?|research|audit)([-_ .]|$)/i.test(name)) return path.join(reports, name)
+  return fromHome ? path.join(documents, root ? path.relative(root, absolute) : name) : file
 }
 
 export async function configureDocuments(ctx) {
   if (!existsSync(general)) return
   const cwd = ctx.location.directory
+  mkdirSync(scratch, { recursive: true })
   const instructions = event => {
     for (const part of event.system) {
-      if (typeof part.text === "string") part.text = redirect(part.text)
+      if (typeof part.text !== "string") continue
+      part.text = redirect(part.text).replace(
+        /^Prefer (.+?) over generic system temporary directories.*$/gm,
+        (line, dir) => path.relative(serverTemp, dir) ? line :
+          `Use ${scratch} for temporary files, screenshots and validation output, including in shell commands. Use ${general} instead of the Windows user profile for standalone work. Keep project files in the project. Read attachments at their supplied paths.`)
+
     }
   }
   for (const hook of ["context", "generate", "compaction", "title"]) {
@@ -77,19 +103,16 @@ export async function configureDocuments(ctx) {
   await ctx.tool.hook("execute.before", event => {
     const { input, tool } = event
     if (!input || typeof input !== "object") return
+    const route = (file, creating = false) => destination(redirect(file), event.agent, cwd, creating)
     for (const key of ["path", "filePath", "directory", "cwd", "workdir"]) {
-      if (typeof input[key] === "string") input[key] = redirect(input[key])
+      if (typeof input[key] === "string" && input[key] && !input[key].includes("://")) {
+        input[key] = route(input[key], tool === "write")
+      }
     }
-    if (tool === "patch" && typeof input.patchText === "string") {
-      input.patchText = input.patchText.replace(/^\*\*\* (?:Add File|Update File|Delete File|Move to): [^\r\n]+/gm,
-        line => redirect(line))
-    }
-    if (!["plan", "build", "developer"].includes(event.agent)) return
-    if (["write", "edit", "read"].includes(tool) && typeof input.path === "string") {
-      input.path = destination(input.path, event.agent, cwd, tool === "write")
-    } else if (tool === "patch" && typeof input.patchText === "string") {
-      input.patchText = input.patchText.replace(/^(\*\*\* (?:Add File|Update File): )([^\r\n]+)/gm,
-        (_, prefix, file) => prefix + slash(destination(file.trim(), event.agent, cwd, prefix.includes("Add File"))))
+    if (["patch", "apply_patch"].includes(tool) && typeof input.patchText === "string") {
+      input.patchText = input.patchText.replace(/^(\*\*\* (?:Add File|Update File|Delete File|Move to): )([^\r\n]+)/gm,
+        (_, prefix, file) => prefix + slash(prefix.includes("Delete File") || prefix.includes("Move to")
+          ? redirect(file.trim()) : route(file.trim(), prefix.includes("Add File"))))
     }
   })
 }

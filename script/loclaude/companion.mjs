@@ -13,7 +13,7 @@ const modes = ["Ask","Safe","Full"]
 const csrf = randomUUID()
 const esc = text => String(text ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
 const select = (name, values, current) => '<select name="'+name+'">'+values.map(v =>
-  '<option '+(v === current ? "selected" : "")+'>'+esc(v)+'</option>').join("")+'</select>'
+  '<option value="'+esc(v)+'" '+(v === current ? "selected" : "")+'>'+(v === "default" ? "Auto" : esc(v))+'</option>').join("")+'</select>'
 async function api(route, body) {
   const {password} = JSON.parse(await fs.readFile(path.join(homedir(),".config/opencode/service.json")))
   const response = await fetch(base+"/api/"+route, {

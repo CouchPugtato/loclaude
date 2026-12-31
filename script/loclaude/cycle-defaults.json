@@ -1,0 +1,10 @@
+{
+  "build": 1000,
+  "plan": 150,
+  "developer": 300,
+  "debugger": 250,
+  "reviewer": 100,
+  "researcher": 250,
+  "architect": 150,
+  "explorer": 150
+}

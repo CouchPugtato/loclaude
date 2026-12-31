@@ -33,6 +33,9 @@ pub(super) fn footer<S: TimelineHost>(
         let button = copy_button(s, p, &t.session, t.messages[i].id(), shown, turn);
         let margin = if chip.is_some() { 4.0 } else if label { 0.0 } else { COPY_AT.0 };
         let mut content = row().key("actions").h(COPY).gap(4.0).center_y().child(button.ml(margin));
+        if shown && let Some(speech) = s.read_aloud_button(p, t, i) {
+            content = content.child(speech);
+        }
         if shown || leaving {
             let meta = reply_meta(s, t, i);
             if !meta.is_empty() { content = content.child(meta_row(p, meta)); }

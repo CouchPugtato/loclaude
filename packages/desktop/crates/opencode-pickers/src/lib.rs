@@ -326,6 +326,7 @@ impl Pickers {
             variant
         };
         if opencode_kit::model::is_default_effort(variant)
+            && provider != "local-lm"
             && uses_presets()
             && let Some(level) = self.catalog.models.find_ref(provider, id).and_then(|m| m.starting_effort())
         {

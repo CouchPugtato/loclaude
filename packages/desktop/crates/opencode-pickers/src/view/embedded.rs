@@ -40,7 +40,7 @@ pub fn embedded<S: PickerHost>(s: &S, p: &Pal, scope: &str, selection: &Selectio
     let mut items = vec![bind(model, Kind::Model).shrink().min_w(0.0)];
     if pk.catalog.models.find_key(&m.key()).is_some_and(|item| !item.variants.is_empty()) {
         let label = if is_default_effort(&m.variant) {
-            opencode_i18n::t!("common.default").to_owned()
+            opencode_i18n::t!("rune.rename.auto").to_owned()
         } else {
             effort_label(&m.variant)
         };

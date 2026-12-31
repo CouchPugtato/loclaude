@@ -28,7 +28,6 @@ struct ToolbarModelMeta {
 }
 
 struct ToolbarMeasured {
-    default_effort: bool,
     agent: Option<String>,
     model_name: String,
     provider: Option<String>,
@@ -99,10 +98,9 @@ impl ToolbarModelMeta {
         let _ = (&*s.composer_ext.pickers.catalog, &*s.diag.knobs);
         self.measured.get_or_init(|| {
             let model = &self.selected.model;
-            let default_effort = model.variant.is_empty() || model.variant == "default";
             let effort_w = self.has_effort.then(|| {
                 let effort: Cow<'static, str> = if model::is_default_effort(&model.variant) {
-                    Cow::Borrowed(t!("common.default"))
+                    Cow::Borrowed(t!("rune.rename.auto"))
                 } else {
                     Cow::Owned(model::effort_label(&model.variant))
                 };
@@ -132,7 +130,6 @@ impl ToolbarModelMeta {
                 4.0 + 8.0 + narrow::text_w(b, opencode_pickers::view::TRIGGER_BADGE)
             });
             ToolbarMeasured {
-                default_effort,
                 agent,
                 model_name,
                 provider,
@@ -281,12 +278,8 @@ fn items_inner(
     let has_mic = crate::dictation::toolbar(s, p).is_some();
     let dictating = crate::dictation::is_active(s) || crate::dictation::has_error(s);
     let shell_w = shell_exit_w(s);
-    let fold_with = |effort_w: Option<f32>| {
-        folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), effort_w, has_mic, dictating)
-    };
-    let fold = fold_with(m.effort_w.filter(|_| !m.default_effort));
-    let effort_shows =
-        meta.has_effort && fold.effort && (!m.default_effort || fold_with(m.effort_w) == fold);
+    let fold = folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), m.effort_w, has_mic, dictating);
+    let effort_shows = meta.has_effort && fold.effort;
     let agent = m.agent.as_deref().and_then(|name| match fold.agent {
         Agent::Name => Some(picker_trigger(s, p, Kind::Agent, name, p.muted, fold.chevrons)),
         Agent::Icon => Some(agent_icon(s, p, name)),
@@ -364,8 +357,7 @@ fn trailing_inner(s: &App, p: &Pal, scope: &str, meta: &ToolbarModelMeta) -> Vec
 fn fold_for_mic(s: &App, scope: &str, dictating: bool, meta: &ToolbarModelMeta) -> narrow::Toolbar {
     let m = meta.measured(s);
     let shell_w = shell_exit_w(s);
-    let eff = m.effort_w.filter(|_| !m.default_effort);
-    folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), eff, true, dictating)
+    folds(scope, shell_w, m.agent_w, m.model_w, m.badge_w, s.local_permissions(), m.effort_w, true, dictating)
 }
 
 fn shell_exit_w(s: &App) -> Option<f32> {
@@ -405,7 +397,7 @@ fn folds(
             sum += w;
             count += 1;
         };
-        if permissions { push(84.0); }
+        if permissions { push(narrow::text_w("Permissions / Safe", UI) + 34.0); }
         if let Some(w) = shell_w {
             push(w);
         }

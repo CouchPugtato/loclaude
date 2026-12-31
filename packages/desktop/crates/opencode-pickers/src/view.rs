@@ -548,35 +548,16 @@ pub fn speed_trigger<S: PickerHost>(s: &S, p: &Pal, chevron: bool) -> Option<El>
     Some(trigger(s, p, Kind::Speed, &speed, p.muted, chevron))
 }
 
-#[inline(never)]
-fn effort_trigger_wrap(button: El, shown: bool) -> El {
-    let button = button.opacity_motion(rune::Anim::INSTANT);
-    let button = if shown {
-        button
-    } else {
-        button.group_opacity(0.0, 1.0)
-    };
-    // Plain wrapper so `button.group_opacity` inherits the composer's pointer-only hover group
-    // (while still showing on its own keyboard focus) and `shell_hidden` keeps its own opacity
-    // motion without overwriting `button`'s instant cut.
-    el().key("effort-slot").child(button)
-}
-
-/// The effort's button. "Default", the absence of a choice, shows only while the pointer is
-/// over the composer, keyboard focus is on the effort button itself, or its list is open
-/// (`editor.css:87`); it keeps its room meanwhile without leaking on prompt keyboard focus.
+/// Keep the selected thinking level visible, including Auto.
 pub fn effort_trigger<S: PickerHost>(s: &S, p: &Pal, variant: &str, chevron: bool) -> El {
     let default = is_default_effort(variant);
     let label = if default {
-        Cow::Borrowed(opencode_i18n::t!("common.default"))
+        Cow::Borrowed(opencode_i18n::t!("rune.rename.auto"))
     } else {
         Cow::Owned(effort_label(variant))
     };
     let button = trigger(s, p, Kind::Effort, &label, p.muted, chevron);
-    let shown = opencode_ui::style::hover_none()
-        || !default
-        || (s.pickers().target.is_none() && s.pickers().open() == Some(Kind::Effort));
-    effort_trigger_wrap(button, shown)
+    el().key("effort-slot").child(button)
 }
 
 /// Invalidation key for `picker_menu_width`. Pinned `rune` does not publicly expose

@@ -112,7 +112,19 @@ impl Server {
                 _ => UploadError::failed(e.to_string()),
             })?;
             let tmp = info["paths"]["tmp"].as_str().ok_or_else(|| UploadError::failed("GET /api/info: no paths.tmp"))?;
-            let target = format!("{}/uploads/{}/{name}", tmp.trim_end_matches('/'), message_id());
+            // Keep General's pasted text and other uploads inside the chat workspace.
+            // Ordinary repositories and remote workspaces retain server-side staging.
+            let workspace = directory.replace('\\', "/");
+            let workspace = workspace.trim_end_matches('/');
+            let lower = workspace.to_ascii_lowercase();
+            let target = if lower.ends_with("/loclaude/general") || lower.contains("/loclaude/general/") {
+                if name.is_empty() || matches!(name, "." | "..") || name.contains(['/', '\\', ':']) {
+                    return Err(UploadError::failed("Invalid attachment name"));
+                }
+                format!("{workspace}/Uploads/{}/{name}", message_id())
+            } else {
+                format!("{}/uploads/{}/{name}", tmp.trim_end_matches('/'), message_id())
+            };
             let path = format!(
                 "/api/experimental/fs/write?location%5Bdirectory%5D={}&path={}",
                 encode_component(directory),

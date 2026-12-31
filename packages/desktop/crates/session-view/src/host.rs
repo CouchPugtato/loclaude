@@ -544,6 +544,9 @@ pub trait TimelineHost: Sized + 'static {
     fn turn_tail_extra_version(&self, _session: &str) -> Option<(&str, u64)> {
         None
     }
+    fn read_aloud_button(&self, _p: &palette::Pal, _t: &Transcript, _reply: usize) -> Option<El> {
+        None
+    }
     /// Extra elements rendered beneath an assistant turn's footer (`session.message.footer`).
     fn message_footer(&self, _p: &palette::Pal, _info: &timeline::MessageFooterInfo<'_>) -> Vec<El> {
         Vec::new()

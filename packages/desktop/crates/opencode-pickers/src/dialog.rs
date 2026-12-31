@@ -328,7 +328,7 @@ fn memo_model_row<S: PickerHost>(
     let budget = s.model_budget(&item.key);
     let effort = lit.then(|| {
         let raw = s.model_effort(&item.key).unwrap_or_default();
-        if is_default_effort(&raw) { opencode_i18n::t!("common.default").to_owned() } else { effort_label(&raw) }
+        if is_default_effort(&raw) { opencode_i18n::t!("rune.rename.auto").to_owned() } else { effort_label(&raw) }
     });
     let mark = search_match(&item.label, query);
     let mut h = FxHasher::default();
