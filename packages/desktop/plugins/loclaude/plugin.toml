@@ -1,0 +1,8 @@
+#:schema ../plugin.schema.json
+id = "loclaude"
+name = "Loclaude"
+version = "0.1.0"
+contract = "1.15"
+description = "Local hardware, agents, extensions, memory and voice."
+entry = "init.js"
+capabilities = ["process", "microphone"]

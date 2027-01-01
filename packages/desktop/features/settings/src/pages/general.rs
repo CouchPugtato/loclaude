@@ -290,13 +290,6 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
     // background plugin updates (e.g. `plugin:updater`) rebuild only their own small card.
     let general = rune::region_with("settings-general-section", general_inputs, || build_general_section(s, p));
     let timeline = rune::region_with("settings-timeline-section", shared_inputs, || super::timeline::section(s, p));
-    #[cfg(windows)]
-    let general = col().w_full().gap(12.0)
-        .child(row().key("model-management").role("button").label("Model Management")
-            .focus_default(p).h(36.0).px(12.0).center_y().radius(6.0).fill(p.layer2).hover(p.hover)
-            .child(text("Model Management").font(UI).color(p.text))
-            .on_press(|_: &mut H, _: &mut Tx| model_manager("window")))
-        .child(general);
     general_page_frame(p, general, timeline, s.plugin_sections_for_page(p, "general"), help_feedback_link::<H>(p))
 }
 

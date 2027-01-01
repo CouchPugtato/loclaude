@@ -419,6 +419,10 @@ def window():
     heading = ttk.Frame(frame)
     heading.pack(fill="x")
     ttk.Label(heading, text="Model Management", font=("Segoe UI", 16, "bold")).pack(side="left")
+    def open_panel():
+        sp.Popen([sys.executable, "-B", str(Path(__file__).with_name("hub.py"))],
+                 creationflags=sp.CREATE_NO_WINDOW)
+    ttk.Button(heading, text="Control panel", command=open_panel).pack(side="right", padx=(6, 0))
     ttk.Button(heading, text="Agent step limits", command=lambda: edit_limits(root, bg, muted, accent)).pack(side="right")
     status = label("Checking local server…", 11, accent, True)
     detail = label("", color=muted)
